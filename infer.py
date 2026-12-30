@@ -8,6 +8,19 @@ import torch
 from transformers import AutoTokenizer, VitsModel
 
 
+def resolve_output_path(output_path: Path) -> Path:
+    """Return a non-colliding path by appending _1, _2, ... if file exists."""
+    if not output_path.exists():
+        return output_path
+
+    counter = 1
+    while True:
+        candidate = output_path.with_stem(f"{output_path.stem}_{counter}")
+        if not candidate.exists():
+            return candidate
+        counter += 1
+
+
 def synthesize(
     text: str,
     output_path: Path,
@@ -26,14 +39,15 @@ def synthesize(
         waveform = model(**inputs).waveform
 
     audio = waveform.squeeze().cpu().numpy()
-    output_path.parent.mkdir(parents=True, exist_ok=True)
+    target_path = resolve_output_path(output_path)
+    target_path.parent.mkdir(parents=True, exist_ok=True)
     scipy.io.wavfile.write(
-        output_path,
+        target_path,
         rate=model.config.sampling_rate,
         data=audio,
     )
-    print(f"Saved audio to {output_path} (sample rate: {model.config.sampling_rate} Hz)")
-    return output_path
+    print(f"Saved audio to {target_path} (sample rate: {model.config.sampling_rate} Hz)")
+    return target_path
 
 
 def main() -> None:
