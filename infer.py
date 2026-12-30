@@ -1,0 +1,76 @@
+"""Quick TTS inference script using Hugging Face VITS (MMS-TTS)."""
+
+import argparse
+from pathlib import Path
+
+import scipy.io.wavfile
+import torch
+from transformers import AutoTokenizer, VitsModel
+
+
+def synthesize(
+    text: str,
+    output_path: Path,
+    model_id: str = "facebook/mms-tts-vie",
+    device: str | None = None,
+) -> Path:
+    """Synthesize speech from text and save as a WAV file."""
+    target_device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    print(f"Loading {model_id} on {target_device}...")
+
+    model = VitsModel.from_pretrained(model_id).to(target_device)
+    tokenizer = AutoTokenizer.from_pretrained(model_id)
+
+    inputs = tokenizer(text, return_tensors="pt").to(target_device)
+    with torch.no_grad():
+        waveform = model(**inputs).waveform
+
+    audio = waveform.squeeze().cpu().numpy()
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    scipy.io.wavfile.write(
+        output_path,
+        rate=model.config.sampling_rate,
+        data=audio,
+    )
+    print(f"Saved audio to {output_path} (sample rate: {model.config.sampling_rate} Hz)")
+    return output_path
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run TTS inference.")
+    parser.add_argument(
+        "--text",
+        type=str,
+        default="Xin chào, đây là bài kiểm tra suy luận mô hình chuyển văn bản thành giọng nói trên Google Colab.",
+        help="Input text to synthesize.",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("outputs/output.wav"),
+        help="Output WAV file path.",
+    )
+    parser.add_argument(
+        "--model",
+        type=str,
+        default="facebook/mms-tts-vie",
+        help="Hugging Face model ID.",
+    )
+    parser.add_argument(
+        "--device",
+        type=str,
+        default=None,
+        choices=["cuda", "cpu"],
+        help="Device to run inference on (defaults to cuda if available).",
+    )
+    args = parser.parse_args()
+    synthesize(
+        text=args.text,
+        output_path=args.output,
+        model_id=args.model,
+        device=args.device,
+    )
+
+
+if __name__ == "__main__":
+    main()
