@@ -2,3 +2,5 @@ torch
 transformers
 scipy
 numpy
+f5-tts
+huggingface_hub
