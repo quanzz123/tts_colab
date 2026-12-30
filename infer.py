@@ -41,7 +41,7 @@ def main() -> None:
     parser.add_argument(
         "--text",
         type=str,
-        default="Xin chào, đây là bài kiểm tra suy luận mô hình chuyển văn bản thành giọng nói trên Google Colab.",
+        default="xin chào đây là đài tiếng nói việt nam phát thành từ thủ đô nước cộng hòa xã hội chủ nghĩa việt nam",
         help="Input text to synthesize.",
     )
     parser.add_argument(
